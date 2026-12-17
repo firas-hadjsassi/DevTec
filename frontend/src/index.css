@@ -1,0 +1,203 @@
+/* =====================================================================
+   DevTec — Stages : variables (mode clair / mode sombre) et styles de base
+   Le thème est porté par l'attribut data-theme de <html> ("clair" | "sombre").
+   ===================================================================== */
+
+/* ---------- Mode clair (par défaut) ---------- */
+:root {
+  color-scheme: light;
+
+  /* Fonds et textes */
+  --fond: #f1f3f6;
+  --surface: #ffffff;
+  --surface-2: #f7f9fb;
+  --encre: #172030;
+  --encre-2: #3d4756;
+  --gris: #6b7280;
+  --trait: #e2e6ec;
+  --trait-fort: #c6cdd6;
+
+  /* Graphite : bandeau, barre latérale, encadrés */
+  --principal: #1f2a37;
+  --principal-fonce: #141c26;
+  --principal-clair: #e6ebf1;
+  --pastille: #1f2a37;
+
+  /* Bleu vif : actions, liens, éléments actifs */
+  --accent: #2563eb;
+  --accent-vif: #3b82f6;
+  --accent-survol: #1d4ed8;
+  --accent-clair: #dbeafe;
+  --accent-texte: #1d4ed8;
+  --accent-sur-fonce: #93c5fd;
+  --lien: #1d4ed8;
+  --halo: rgba(37, 99, 235, 0.2);
+
+  /* États */
+  --ok: #15803d;
+  --ok-plein: #15803d;
+  --ok-fond: #dcfce7;
+  --ok-texte: #14532d;
+  --attente: #b45309;
+  --attente-vif: #f59e0b;
+  --attente-fond: #fef3c7;
+  --erreur: #b91c1c;
+  --erreur-plein: #b91c1c;
+  --erreur-fond: #fee2e2;
+  --erreur-texte: #7f1d1d;
+  --erreur-trait: #f1c3bd;
+
+  /* Ombres */
+  --ombre: 0 1px 2px rgba(20, 28, 38, 0.06), 0 8px 24px rgba(20, 28, 38, 0.06);
+  --ombre-forte: 0 2px 6px rgba(20, 28, 38, 0.08), 0 18px 44px rgba(20, 28, 38, 0.14);
+
+  /* Typographie */
+  --police: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --police-titre: "Bricolage Grotesque", "Source Sans 3", "Segoe UI", sans-serif;
+  --police-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --police-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  /* Formes : trois rayons selon la taille de l'élément */
+  --rayon-petit: 8px;
+  --rayon: 12px;
+  --rayon-grand: 20px;
+  --rond: 999px;
+  --largeur-barre: 256px;
+
+  font-family: var(--police);
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--encre);
+  background: var(--fond);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Mode sombre ---------- */
+:root[data-theme="sombre"] {
+  color-scheme: dark;
+
+  --fond: #0e131a;
+  --surface: #161d27;
+  --surface-2: #1c2530;
+  --encre: #e7ebf1;
+  --encre-2: #b7c1cd;
+  --gris: #8d98a7;
+  --trait: #273140;
+  --trait-fort: #384455;
+
+  --principal: #0a0e14;
+  --principal-fonce: #06090d;
+  --principal-clair: #212b38;
+  --pastille: #3b82f6;
+
+  --accent: #3b82f6;
+  --accent-vif: #60a5fa;
+  --accent-survol: #2563eb;
+  --accent-clair: rgba(59, 130, 246, 0.16);
+  --accent-texte: #bfdbfe;
+  --accent-sur-fonce: #93c5fd;
+  --lien: #93c5fd;
+  --halo: rgba(96, 165, 250, 0.3);
+
+  --ok: #4ade80;
+  --ok-fond: rgba(34, 197, 94, 0.14);
+  --ok-texte: #bbf7d0;
+  --attente: #fbbf24;
+  --attente-fond: rgba(245, 158, 11, 0.14);
+  --erreur: #f87171;
+  --erreur-fond: rgba(239, 68, 68, 0.14);
+  --erreur-texte: #fecaca;
+  --erreur-trait: rgba(248, 113, 113, 0.4);
+
+  --ombre: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.25);
+  --ombre-forte: 0 2px 6px rgba(0, 0, 0, 0.45), 0 18px 44px rgba(0, 0, 0, 0.45);
+}
+
+/* ---------- Base ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--fond);
+  transition: background-color 0.2s, color 0.2s;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--police-titre);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--encre);
+}
+
+h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: 1.15rem;
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  font-size: 1rem;
+}
+
+p {
+  margin: 0 0 0.75rem;
+}
+
+a {
+  color: var(--lien);
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--accent);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  width: 1.05rem;
+  height: 1.05rem;
+  accent-color: var(--accent);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent-vif);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--accent);
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
