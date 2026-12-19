@@ -1,11 +1,8 @@
 import { useEffect, useState } from "react";
 
-/** Thème appliqué au chargement par le script de index.html ("clair" ou "sombre"). */
 function themeActuel() {
   return document.documentElement.dataset.theme === "sombre" ? "sombre" : "clair";
 }
-
-/** Bouton de bascule entre le mode clair et le mode sombre (choix mémorisé dans le navigateur). */
 export default function ThemeToggle() {
   const [theme, setTheme] = useState(themeActuel);
   const sombre = theme === "sombre";

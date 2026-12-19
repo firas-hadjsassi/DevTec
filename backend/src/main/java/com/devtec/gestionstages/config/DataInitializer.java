@@ -12,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Au démarrage : hache en BCrypt les mots de passe encore en clair
- * (comptes de test du script SQL : admin123, rh123, mentor123).
+ * (comptes de test du script SQL : admin1234, rh1234, mentor1234).
  */
 @Slf4j
 @Component

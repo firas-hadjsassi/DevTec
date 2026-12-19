@@ -4,7 +4,7 @@ import { getProjets } from "../../api/projetApi";
 import { getErrorMessage } from "../../api/axiosClient";
 import ErrorMessage from "../../components/ErrorMessage";
 import PageHeader from "../../components/PageHeader";
-import { formatDate, duree, libelleNiveau, candidaturesOuvertes } from "../../utils/format";
+import { formatDate, duree, libelleNiveau, candidaturesOuvertes, libellePlaces } from "../../utils/format";
 
 /** Catalogue des stages publié par le service RH (accès public). */
 export default function CataloguePage() {
@@ -69,10 +69,7 @@ export default function CataloguePage() {
                   </h2>
                   <p className="offre__meta">
                     Encadré par {p.mentorNom} <br /> Niveau: {p.niveaux.map(libelleNiveau).join(", ")} <br /> Places
-                    disponibles :{" "}
-                    {p.placesRestantes > 0
-                      ? `${p.placesRestantes} / ${p.nombrePlaces}`
-                      : `0 / ${p.nombrePlaces} (Complet)`}
+                    réservées : {libellePlaces(p)}
                   </p>
                   <ul className="puces offre__competences">
                     {p.competences.map((c) => (
@@ -87,7 +84,7 @@ export default function CataloguePage() {
                   <Link to={`/projets/${p.id}`} className="btn btn--petit">
                     Fiche
                   </Link>
-                  {candidaturesOuvertes(p.dateDebut) ? (
+                  {candidaturesOuvertes(p.dateDebut, p.candidaturesCloses) ? (
                     <Link to={`/candidater/${p.id}`} className="btn btn--plein btn--petit">
                       Postuler
                     </Link>

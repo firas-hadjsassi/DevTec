@@ -4,7 +4,7 @@ import { getProjet } from "../../api/projetApi";
 import { getErrorMessage } from "../../api/axiosClient";
 import ErrorMessage from "../../components/ErrorMessage";
 import PageHeader from "../../components/PageHeader";
-import { formatDate, duree, libelleNiveau, candidaturesOuvertes } from "../../utils/format";
+import { formatDate, duree, libelleNiveau, candidaturesOuvertes, libellePlaces } from "../../utils/format";
 import { parseObjectifs, parseTaches } from "../../utils/structureProjet";
 
 /** Fiche de description de projet (Annexe 1). */
@@ -31,7 +31,7 @@ export default function ProjetDetailPage() {
       <PageHeader fil={<Link to="/">Offres de stage</Link>} titre={projet.titre}>
         {!projet.valide ? (
           <span className="statut statut--en_attente">En attente de validation RH</span>
-        ) : candidaturesOuvertes(projet.dateDebut) ? (
+        ) : candidaturesOuvertes(projet.dateDebut, projet.candidaturesCloses) ? (
           <Link to={`/candidater/${projet.id}`} className="btn btn--plein">
             Postuler à ce stage
           </Link>
@@ -56,12 +56,8 @@ export default function ProjetDetailPage() {
           </dd>
           <dt>Mentor</dt>
           <dd>{projet.mentorNom}</dd>
-          <dt>Places disponibles</dt>
-          <dd>
-            {projet.placesRestantes > 0
-              ? `${projet.placesRestantes} / ${projet.nombrePlaces}`
-              : `0 / ${projet.nombrePlaces} (Complet)`}
-          </dd>
+          <dt>Places réservées</dt>
+          <dd>{libellePlaces(projet)}</dd>
           <dt>Niveaux souhaités</dt>
           <dd>{projet.niveaux.map(libelleNiveau).join(", ")}</dd>
         </dl>

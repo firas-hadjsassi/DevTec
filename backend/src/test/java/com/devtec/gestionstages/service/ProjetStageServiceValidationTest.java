@@ -98,6 +98,20 @@ class ProjetStageServiceValidationTest {
         assertTrue(response.valide());
         assertEquals(debut, response.dateDebut());
         assertEquals(fin, response.dateFin());
+        assertFalse(response.candidaturesCloses());
+    }
+
+    @Test
+    void rhValideUnProjetDontLaDateDeDebutEstAtteinteAvecCandidaturesCloses() {
+        ProjetStage projet = projet(5L, false, null, null);
+        when(projetRepository.findByIdForUpdate(5L)).thenReturn(Optional.of(projet));
+        when(candidatureRepository.countByProjetIdAndStatut(5L, StatutCandidature.ACCEPTEE)).thenReturn(0L);
+
+        LocalDate debut = LocalDate.now().minusDays(1);
+        ProjetStageResponse response = projetStageService.valider(
+                5L, new ValidationProjetRequest(debut, debut.plusMonths(1)));
+
+        assertTrue(response.candidaturesCloses());
     }
 
     @Test

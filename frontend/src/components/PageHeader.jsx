@@ -1,4 +1,3 @@
-/** En-tête commun à toutes les pages : fil d'Ariane, titre, description et actions. */
 export default function PageHeader({ fil, titre, description, children }) {
   return (
     <header className="entete">

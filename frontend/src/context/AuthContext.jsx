@@ -1,10 +1,8 @@
-/* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useState } from "react";
 import * as authApi from "../api/authApi";
 
 const AuthContext = createContext(null);
 
-/** Page d'accueil de chaque rôle après connexion */
 export const HOME_BY_ROLE = {
   RH: "/rh",
   MENTOR: "/mentor/projets",

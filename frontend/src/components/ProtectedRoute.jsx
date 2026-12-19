@@ -4,7 +4,6 @@ import { useAuth, HOME_BY_ROLE } from "../context/AuthContext";
 export default function ProtectedRoute({ roles }) {
   const { user } = useAuth();
   const location = useLocation();
-
   if (!user) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }

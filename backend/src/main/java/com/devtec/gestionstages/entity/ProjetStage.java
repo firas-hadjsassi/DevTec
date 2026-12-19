@@ -31,6 +31,10 @@ public class ProjetStage {
 	@Column(nullable = false)
 	private boolean valide = false;
 
+	/** Passe à true automatiquement (tâche planifiée) à la date de début du stage. */
+	@Column(name = "candidatures_closes", nullable = false)
+	private boolean candidaturesCloses = false;
+
 	@Column(columnDefinition = "TEXT")
 	private String objectifs;
 

@@ -1,7 +1,3 @@
-/**
- * Bouton qui demande une confirmation avant d'exécuter l'action.
- * titre : libellé lu par les lecteurs d'écran et affiché au survol (boutons icône).
- */
 export default function ConfirmButton({
   message = "Confirmer cette action ?",
   onConfirm,

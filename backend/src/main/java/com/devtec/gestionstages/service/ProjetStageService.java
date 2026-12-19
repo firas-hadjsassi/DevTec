@@ -1,5 +1,6 @@
 package com.devtec.gestionstages.service;
 
+import com.devtec.gestionstages.config.CalendrierCandidatures;
 import com.devtec.gestionstages.dto.CompetencePoidsRequest;
 import com.devtec.gestionstages.dto.ProjetStageRequest;
 import com.devtec.gestionstages.dto.ProjetStageResponse;
@@ -19,6 +20,7 @@ import com.devtec.gestionstages.repository.CompetenceRepository;
 import com.devtec.gestionstages.repository.MentorRepository;
 import com.devtec.gestionstages.repository.NiveauEtudesRepository;
 import com.devtec.gestionstages.repository.ProjetStageRepository;
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -109,6 +111,8 @@ public class ProjetStageService {
         projet.setDateDebut(req.dateDebut());
         projet.setDateFin(req.dateFin());
         projet.setValide(true);
+        // Réouverture si la date de début est repoussée ; sinon la tâche planifiée la clôturera à la date prévue
+        projet.setCandidaturesCloses(!req.dateDebut().isAfter(LocalDate.now(CalendrierCandidatures.ZONE)));
         return toResponse(projet);
     }
 

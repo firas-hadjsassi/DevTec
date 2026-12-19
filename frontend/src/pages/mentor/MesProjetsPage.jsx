@@ -5,12 +5,14 @@ import { getErrorMessage } from "../../api/axiosClient";
 import ErrorMessage from "../../components/ErrorMessage";
 import ConfirmButton from "../../components/ConfirmButton";
 import PageHeader from "../../components/PageHeader";
-import { formatDate, libelleNiveau } from "../../utils/format";
+import ProjetDetailModal from "../../components/ProjetDetailModal";
+import { formatDate, libelleNiveau, libellePlaces } from "../../utils/format";
 import Icone from "../../components/Icone";
 
 /** Cas « gérer projets » : projets encadrés par le mentor connecté. */
 export default function MesProjetsPage() {
   const [projets, setProjets] = useState([]);
+  const [projetConsulte, setProjetConsulte] = useState(null);
   const [version, setVersion] = useState(0);
   const [erreur, setErreur] = useState("");
   const [message, setMessage] = useState("");
@@ -49,7 +51,7 @@ export default function MesProjetsPage() {
         <p className="vide">Vous n'avez encore proposé aucun projet.</p>
       ) : (
         <div className="tableau-conteneur">
-          <table className="tableau">
+          <table className="tableau tableau--projets-mentor">
             <thead>
               <tr>
                 <th>Titre</th>
@@ -73,23 +75,22 @@ export default function MesProjetsPage() {
                     )}
                   </td>
                   <td className="num">
-                    {p.placesRestantes > 0
-                      ? `${p.placesRestantes} / ${p.nombrePlaces}`
-                      : `0 / ${p.nombrePlaces} (Complet)`}
+                    {libellePlaces(p)}
                   </td>
                   <td>{p.niveaux.map(libelleNiveau).join(", ")}</td>
                   <td className="num">{p.competences.length}</td>
                   <td className="num">{p.taches.length}</td>
                   <td>
                     <div className="actions">
-                      <Link
-                        to={`/projets/${p.id}`}
+                      <button
+                        type="button"
                         className="btn btn--icone"
-                        title="Voir la fiche publique"
-                        aria-label="Voir la fiche publique"
+                        onClick={() => setProjetConsulte(p)}
+                        title="Voir la fiche projet"
+                        aria-label="Voir la fiche projet"
                       >
                         <Icone nom="voir" />
-                      </Link>
+                      </button>
                       <Link
                         to={`/mentor/projets/${p.id}`}
                         className="btn btn--icone"
@@ -113,6 +114,8 @@ export default function MesProjetsPage() {
           </table>
         </div>
       )}
+
+      <ProjetDetailModal projet={projetConsulte} onClose={() => setProjetConsulte(null)} />
     </>
   );
 }

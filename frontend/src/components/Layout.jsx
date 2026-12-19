@@ -3,11 +3,6 @@ import { useAuth } from "../context/AuthContext";
 import Navbar from "./Navbar";
 import Sidebar from "./Sidebar";
 
-/**
- * Deux mises en page :
- *  - site public (candidats, visiteurs) : bandeau en haut ;
- *  - espace de travail (RH, mentor, administrateur) : barre latérale.
- */
 export default function Layout() {
   const { user } = useAuth();
 

@@ -1,7 +1,3 @@
-/**
- * Affiche une erreur renvoyée par Spring Boot.
- * message : texte principal ; erreurs : { champ: "message" } (erreurs de validation)
- */
 export default function ErrorMessage({ message, erreurs }) {
   if (!message) return null;
 

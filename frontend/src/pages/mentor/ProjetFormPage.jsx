@@ -1,7 +1,17 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { getProjet, createProjet, updateProjet } from "../../api/projetApi";
-import { getCompetences, creerCompetence, supprimerCompetence, getNiveaux } from "../../api/referenceApi";
+import {
+  getCompetences,
+  creerCompetence,
+  supprimerCompetence,
+  getTaches,
+  creerTache,
+  supprimerTache,
+  creerSousTache,
+  supprimerSousTache,
+  getNiveaux,
+} from "../../api/referenceApi";
 import { getErrorMessage, getFieldErrors } from "../../api/axiosClient";
 import { useAuth } from "../../context/AuthContext";
 import ErrorMessage from "../../components/ErrorMessage";
@@ -34,32 +44,52 @@ export default function ProjetFormPage() {
 
   const [niveaux, setNiveaux] = useState([]);
   const [refCompetences, setRefCompetences] = useState([]);
+  const [refTaches, setRefTaches] = useState([]);
   const [form, setForm] = useState(VIDE);
   const [nouvelObjectif, setNouvelObjectif] = useState("");
   const [sousObjectifSaisie, setSousObjectifSaisie] = useState({});
+  const [nouvelleTacheProjet, setNouvelleTacheProjet] = useState("");
   const [nouvelleTache, setNouvelleTache] = useState("");
   const [sousTacheSaisie, setSousTacheSaisie] = useState({});
+  const [nouvelleSousTacheReference, setNouvelleSousTacheReference] = useState({});
   const [nouvelleCompetence, setNouvelleCompetence] = useState("");
 
   const [chargement, setChargement] = useState(true);
   const [envoi, setEnvoi] = useState(false);
+  const [envoiTache, setEnvoiTache] = useState(false);
+  const [envoiSousTacheReference, setEnvoiSousTacheReference] = useState({});
   const [erreur, setErreur] = useState("");
   const [erreursChamps, setErreursChamps] = useState({});
+  const envoiSousTacheActif = Object.values(envoiSousTacheReference).some(Boolean);
 
   useEffect(() => {
-    Promise.all([getNiveaux(), getCompetences(), id ? getProjet(id) : Promise.resolve(null)])
-      .then(([n, c, p]) => {
+    Promise.all([getNiveaux(), getCompetences(), getTaches(), id ? getProjet(id) : Promise.resolve(null)])
+      .then(([n, c, t, p]) => {
         setNiveaux(n);
         setRefCompetences(c);
+        setRefTaches(t);
         if (p) {
+          const tachesProjet = parseTaches(p.taches);
+          const libellesConnus = new Set(t.map((tache) => tache.libelle.toLowerCase()));
+          const tachesLegacy = tachesProjet
+            .filter((tache) => {
+              const libelle = tache.titre.toLowerCase();
+              if (libellesConnus.has(libelle)) return false;
+              libellesConnus.add(libelle);
+              return true;
+            })
+            .map((tache) => ({ id: null, libelle: tache.titre, sousTaches: [], legacy: true }));
           setForm({
             titre: p.titre,
             nombrePlaces: p.nombrePlaces,
             objectifs: parseObjectifs(p.objectifs),
             niveauIds: n.filter((x) => p.niveaux.includes(x.libelle)).map((x) => x.id),
             competences: p.competences.map((cp) => ({ competenceId: cp.competenceId, poids: cp.poids })),
-            taches: parseTaches(p.taches),
+            taches: tachesProjet,
           });
+          setRefTaches((taches) =>
+            [...taches, ...tachesLegacy].sort((a, b) => a.libelle.localeCompare(b.libelle))
+          );
         }
       })
       .catch((err) => setErreur(getErrorMessage(err)))
@@ -164,22 +194,50 @@ export default function ProjetFormPage() {
     }));
   };
 
-  // ----- Tâches et sous-tâches (composition) -----
-  const ajouterTache = () => {
-    const titre = nouvelleTache.trim();
-    if (!titre) return;
-    setForm((current) => ({
-      ...current,
-      taches: [...current.taches, { titre, incluse: true, sousTaches: [] }],
-    }));
-    setNouvelleTache("");
+  // ----- Tâches du référentiel et sous-tâches du projet -----
+  const ajouterTache = async () => {
+    const libelle = nouvelleTache.trim();
+    if (!libelle || envoiTache) return;
+    setErreur("");
+    setEnvoiTache(true);
+    try {
+      const tache = await creerTache(libelle);
+      setRefTaches((taches) =>
+        [...taches, tache].sort((a, b) => a.libelle.localeCompare(b.libelle))
+      );
+      setForm((current) => ({
+        ...current,
+        taches: current.taches.some((x) => x.titre.toLowerCase() === tache.libelle.toLowerCase())
+          ? current.taches
+          : [...current.taches, {
+            titre: tache.libelle,
+            incluse: true,
+            sousTaches: (tache.sousTaches || []).map((sousTache) => sousTache.libelle),
+          }],
+      }));
+      setNouvelleTache("");
+    } catch (err) {
+      setErreur(getErrorMessage(err));
+    } finally {
+      setEnvoiTache(false);
+    }
   };
 
-  const toggleTache = (index) => {
-    setForm((current) => ({
-      ...current,
-      taches: current.taches.map((t, i) => (i === index ? { ...t, incluse: !t.incluse } : t)),
-    }));
+  const toggleTache = (libelle) => {
+    setForm((current) => {
+      const existe = current.taches.some((tache) => tache.titre.toLowerCase() === libelle.toLowerCase());
+      const tacheReference = refTaches.find((tache) => tache.libelle.toLowerCase() === libelle.toLowerCase());
+      return {
+        ...current,
+        taches: existe
+          ? current.taches.filter((tache) => tache.titre.toLowerCase() !== libelle.toLowerCase())
+          : [...current.taches, {
+            titre: libelle,
+            incluse: true,
+            sousTaches: (tacheReference?.sousTaches || []).map((sousTache) => sousTache.libelle),
+          }],
+      };
+    });
   };
 
   const retirerTache = (index) => {
@@ -187,6 +245,84 @@ export default function ProjetFormPage() {
       ...current,
       taches: current.taches.filter((_, i) => i !== index),
     }));
+  };
+
+  const ajouterTacheProjet = () => {
+    const titre = nouvelleTacheProjet.trim();
+    if (!titre) return;
+    if (form.taches.some((tache) => tache.titre.toLowerCase() === titre.toLowerCase())) {
+      setErreur("Cette tâche est déjà ajoutée au projet.");
+      return;
+    }
+    setErreur("");
+    setForm((current) => ({
+      ...current,
+      taches: [...current.taches, { titre, incluse: true, sousTaches: [] }],
+    }));
+    setNouvelleTacheProjet("");
+  };
+
+  const retirerTacheReference = async (tache) => {
+    if (!tache.id) return;
+    setErreur("");
+    try {
+      await supprimerTache(tache.id);
+      setRefTaches((taches) => taches.filter((x) => x.id !== tache.id));
+      setForm((current) => ({
+        ...current,
+        taches: current.taches.filter((x) => x.titre.toLowerCase() !== tache.libelle.toLowerCase()),
+      }));
+    } catch (err) {
+      setErreur(getErrorMessage(err));
+    }
+  };
+
+  const ajouterSousTacheReference = async (tache) => {
+    const libelle = (nouvelleSousTacheReference[tache.id] || "").trim();
+    if (!libelle || !tache.id || envoiSousTacheReference[tache.id]) return;
+    setErreur("");
+    setEnvoiSousTacheReference((current) => ({ ...current, [tache.id]: true }));
+    try {
+      const tacheMiseAJour = await creerSousTache(tache.id, libelle);
+      setRefTaches((taches) => taches.map((x) => (x.id === tache.id ? tacheMiseAJour : x)));
+      setForm((current) => ({
+        ...current,
+        taches: current.taches.map((x) =>
+          x.titre.toLowerCase() === tache.libelle.toLowerCase()
+            && !x.sousTaches.some((sousTache) => sousTache.toLowerCase() === libelle.toLowerCase())
+            ? { ...x, sousTaches: [...x.sousTaches, libelle] }
+            : x
+        ),
+      }));
+      setNouvelleSousTacheReference((current) => ({ ...current, [tache.id]: "" }));
+    } catch (err) {
+      setErreur(getErrorMessage(err));
+    } finally {
+      setEnvoiSousTacheReference((current) => ({ ...current, [tache.id]: false }));
+    }
+  };
+
+  const retirerSousTacheReference = async (tache, sousTache) => {
+    if (!tache.id || !sousTache.id) return;
+    setErreur("");
+    try {
+      await supprimerSousTache(tache.id, sousTache.id);
+      setRefTaches((taches) =>
+        taches.map((x) => x.id === tache.id
+          ? { ...x, sousTaches: x.sousTaches.filter((s) => s.id !== sousTache.id) }
+          : x)
+      );
+      setForm((current) => ({
+        ...current,
+        taches: current.taches.map((x) =>
+          x.titre.toLowerCase() === tache.libelle.toLowerCase()
+            ? { ...x, sousTaches: x.sousTaches.filter((s) => s.toLowerCase() !== sousTache.libelle.toLowerCase()) }
+            : x
+        ),
+      }));
+    } catch (err) {
+      setErreur(getErrorMessage(err));
+    }
   };
 
   const ajouterSousTache = (index) => {
@@ -474,22 +610,24 @@ export default function ProjetFormPage() {
           <h2 className="bloc__titre">
             <span className="bloc__numero">4</span> Tâches du projet
           </h2>
+
           <div className="champ">
-            <label htmlFor="nouvelleTache">Nouvelle tâche</label>
+            <label htmlFor="nouvelleTacheProjet">Tâches du projet</label>
             <div className="ligne-saisie">
               <input
-                id="nouvelleTache"
-                value={nouvelleTache}
-                onChange={(e) => setNouvelleTache(e.target.value)}
+                id="nouvelleTacheProjet"
+                value={nouvelleTacheProjet}
+                onChange={(e) => setNouvelleTacheProjet(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault();
-                    ajouterTache();
+                    ajouterTacheProjet();
                   }
                 }}
-                placeholder="Entrez une nouvelle tâche"
+                placeholder="Ex. Développement Front-End"
+                maxLength={200}
               />
-              <button type="button" className="btn" onClick={ajouterTache}>
+              <button type="button" className="btn" onClick={ajouterTacheProjet}>
                 <Icone nom="plus" />
                 Ajouter
               </button>
@@ -497,26 +635,19 @@ export default function ProjetFormPage() {
           </div>
 
           {form.taches.length > 0 && (
-            <ul className="editeur-arbre mt">
+            <ol className="editeur-arbre editeur-arbre--numerote mt">
               {form.taches.map((t, i) => (
                 <li key={i} className="editeur-arbre__item">
                   <div className="editeur-arbre__entete">
-                    <div className="editeur-arbre__titre">
-                      <input
-                        className="tache-projet__case"
-                        type="checkbox"
-                        checked={t.incluse}
-                        onChange={() => toggleTache(i)}
-                        aria-label={`Inclure la tâche « ${t.titre} » dans le projet`}
-                      />
-                      <strong>{t.titre}</strong>
-                    </div>
+                    <span className="editeur-arbre__titre">
+                      <strong>{i + 1}. {t.titre}</strong>
+                    </span>
                     <button
                       type="button"
                       className="btn btn--danger btn--icone"
                       onClick={() => retirerTache(i)}
-                      title="Retirer la tâche"
-                      aria-label="Retirer la tâche"
+                      title="Retirer la tâche du projet"
+                      aria-label="Retirer la tâche du projet"
                     >
                       <Icone nom="supprimer" />
                     </button>
@@ -554,6 +685,7 @@ export default function ProjetFormPage() {
                         }
                       }}
                       placeholder="Ajouter une sous-tâche…"
+                      maxLength={200}
                     />
                     <button
                       type="button"
@@ -566,12 +698,140 @@ export default function ProjetFormPage() {
                   </div>
                 </li>
               ))}
-            </ul>
+            </ol>
           )}
+
+          <details className="referentiel-projet">
+            <summary>Choisir ou gérer les tâches du référentiel</summary>
+            <div className="referentiel-projet__contenu">
+              <div className="champ">
+                <label htmlFor="nouvelleTache">Ajouter une tâche au référentiel</label>
+                <div className="ligne-saisie">
+                  <input
+                    id="nouvelleTache"
+                    value={nouvelleTache}
+                    onChange={(e) => setNouvelleTache(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        ajouterTache();
+                      }
+                    }}
+                    placeholder="Ex. Développement Front-End"
+                    maxLength={200}
+                  />
+                  <button type="button" className="btn" onClick={ajouterTache} disabled={envoiTache}>
+                    <Icone nom="plus" />
+                    {envoiTache ? "Ajout…" : "Ajouter"}
+                  </button>
+                </div>
+              </div>
+
+          <div
+            className="projet-form__tableau"
+            role="region"
+            aria-label="Liste des tâches du référentiel"
+            tabIndex={0}
+          >
+            <table className="tableau tableau--compact">
+              <thead>
+                <tr>
+                  <th style={{ width: 40 }}></th>
+                  <th>Tâche et sous-tâches de référence</th>
+                  <th style={{ width: 48 }}></th>
+                </tr>
+              </thead>
+              <tbody>
+                {refTaches.map((tache) => {
+                  const cochee = form.taches.some(
+                    (t) => t.titre.toLowerCase() === tache.libelle.toLowerCase()
+                  );
+                  return (
+                    <tr key={tache.id || tache.libelle}>
+                      <td>
+                        <input
+                          type="checkbox"
+                          checked={cochee}
+                          onChange={() => toggleTache(tache.libelle)}
+                          aria-label={tache.libelle}
+                        />
+                      </td>
+                      <td>
+                        <strong>{tache.libelle}</strong>
+                        {tache.legacy && <span className="secondaire"> · tâche existante</span>}
+                        {tache.sousTaches.length > 0 && (
+                          <ul className="editeur-arbre__sous">
+                            {tache.sousTaches.map((sousTache) => (
+                              <li key={sousTache.id} className="editeur-arbre__sous-item">
+                                <span>{sousTache.libelle}</span>
+                                <ConfirmButton
+                                  className="btn btn--danger btn--icone btn--petit"
+                                  titre="Supprimer cette sous-tâche du référentiel"
+                                  message={`Supprimer « ${sousTache.libelle} » de « ${tache.libelle} » ?`}
+                                  onConfirm={() => retirerSousTacheReference(tache, sousTache)}
+                                  disabled={!tache.id}
+                                >
+                                  <Icone nom="supprimer" />
+                                </ConfirmButton>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        {tache.id && (
+                          <div className="ligne-saisie editeur-arbre__ajout-sous">
+                            <input
+                              value={nouvelleSousTacheReference[tache.id] || ""}
+                              onChange={(e) => setNouvelleSousTacheReference((current) => ({
+                                ...current,
+                                [tache.id]: e.target.value,
+                              }))}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  ajouterSousTacheReference(tache);
+                                }
+                              }}
+                              placeholder={`Ajouter une sous-tâche à « ${tache.libelle} »`}
+                              maxLength={200}
+                            />
+                            <button
+                              type="button"
+                              className="btn btn--petit"
+                              onClick={() => ajouterSousTacheReference(tache)}
+                              disabled={envoiSousTacheReference[tache.id]}
+                            >
+                              <Icone nom="plus" />
+                              {envoiSousTacheReference[tache.id] ? "Ajout…" : "Sous-tâche"}
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                      <td>
+                        <ConfirmButton
+                          titre="Supprimer cette tâche du référentiel"
+                          message={`Supprimer « ${tache.libelle} » du référentiel ? Cette action est impossible si elle est utilisée dans un projet.`}
+                          onConfirm={() => retirerTacheReference(tache)}
+                          disabled={!tache.id}
+                        >
+                          <Icone nom="supprimer" />
+                        </ConfirmButton>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+            </div>
+          </details>
         </section>
 
         <div className="actions">
-          <button className="btn btn--plein" type="submit" disabled={envoi}>
+          <button
+            className="btn btn--plein"
+            type="submit"
+            disabled={envoi || envoiTache || envoiSousTacheActif}
+          >
             {envoi ? "Enregistrement…" : modeEdition ? "Enregistrer les modifications" : "Publier le projet"}
           </button>
           <Link to="/mentor/projets" className="btn">

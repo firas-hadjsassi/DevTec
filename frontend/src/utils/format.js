@@ -46,6 +46,13 @@ function aujourdhuiIso() {
  * Même règle que CandidatureService : les candidatures sont reçues
  * jusqu'à la veille du début du stage.
  */
-export function candidaturesOuvertes(dateDebut) {
-  return aujourdhuiIso() < dateDebut;
+export function candidaturesOuvertes(dateDebut, candidaturesCloses = false) {
+  return !candidaturesCloses && aujourdhuiIso() < dateDebut;
+}
+
+/** Places réservées / places proposées ; Complet quand la limite est atteinte. */
+export function libellePlaces(projet) {
+  const total = projet.nombrePlaces ?? 0;
+  const reservees = Math.max(0, total - (projet.placesRestantes ?? 0));
+  return reservees >= total ? `${reservees} / ${total} (Complet)` : `${reservees} / ${total}`;
 }

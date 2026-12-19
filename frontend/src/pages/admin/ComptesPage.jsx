@@ -30,7 +30,6 @@ const ROLE_META = {
   },
 };
 
-/** Cas « gérer comptes » : création des comptes et attribution des rôles. */
 export default function ComptesPage() {
   const { user } = useAuth();
 

@@ -7,9 +7,8 @@ import { getErrorMessage, getFieldErrors } from "../../api/axiosClient";
 import ErrorMessage from "../../components/ErrorMessage";
 import Icone from "../../components/Icone";
 import PageHeader from "../../components/PageHeader";
-import { formatDate, duree, libelleNiveau, candidaturesOuvertes } from "../../utils/format";
+import { formatDate, duree, libelleNiveau, candidaturesOuvertes, libellePlaces } from "../../utils/format";
 
-/** Cas d'utilisation « soumettre candidature ». */
 export default function CandidaturePage() {
   const { projetId } = useParams();
 
@@ -154,7 +153,7 @@ export default function CandidaturePage() {
     return erreur ? <ErrorMessage message={erreur} /> : <p className="discret">Chargement…</p>;
   }
 
-  if (!candidaturesOuvertes(projet.dateDebut)) {
+  if (!candidaturesOuvertes(projet.dateDebut, projet.candidaturesCloses)) {
     return (
       <>
         <PageHeader fil={<Link to={`/projets/${projet.id}`}>{projet.titre}</Link>} titre="Candidatures closes" />
@@ -289,12 +288,8 @@ export default function CandidaturePage() {
             </dd>
             <dt>Mentor</dt>
             <dd>{projet.mentorNom}</dd>
-            <dt>Places disponibles</dt>
-            <dd>
-              {projet.placesRestantes > 0
-                ? `${projet.placesRestantes} / ${projet.nombrePlaces}`
-                : `0 / ${projet.nombrePlaces} (Complet)`}
-            </dd>
+            <dt>Places réservées</dt>
+            <dd>{libellePlaces(projet)}</dd>
             <dt>Niveaux</dt>
             <dd>{projet.niveaux.map(libelleNiveau).join(", ")}</dd>
           </dl>

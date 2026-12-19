@@ -1,4 +1,3 @@
-/** Tracés SVG (24×24, trait de 2px) des icônes utilisées dans les boutons d'action. */
 const TRACES = {
   voir: (
     <>
@@ -73,7 +72,6 @@ const TRACES = {
   deconnexion: <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />,
 };
 
-/** Icône décorative : le libellé est porté par le bouton (title + aria-label). */
 export default function Icone({ nom }) {
   return (
     <svg

@@ -1,4 +1,3 @@
-/** Attribut dérivé /score (0 à 100) : jauge colorée selon le niveau + valeur. */
 export default function Score({ valeur }) {
   const largeur = Math.max(0, Math.min(100, valeur));
   const niveau = valeur >= 70 ? "eleve" : valeur >= 40 ? "moyen" : "faible";

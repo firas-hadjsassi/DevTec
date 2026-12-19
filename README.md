@@ -89,7 +89,8 @@ Gestion_Stages/
 - **Décision automatique** : le score sur 100 est calculé et affiché, mais les candidatures sont acceptées
   dans leur ordre d'arrivée jusqu'au nombre de places défini pour le projet. Une candidature reçue lorsque
   le quota est atteint ou après la date de fin du stage est refusée. Le statut est enregistré et le candidat
-  est notifié automatiquement à l'adresse e-mail fournie. Le RH ne modifie pas le statut.
+  est visible immédiatement par le RH. À la clôture du projet, le worker envoie à chaque candidat un email
+  individuel correspondant à sa décision. Le RH ne modifie pas le statut.
 - **Tri** : score décroissant, puis date de candidature (premier arrivé).
 - **Candidatures** reçues jusqu'à la veille du début du stage ; une seule par email et par projet.
 - **Convention** : uniquement pour une candidature acceptée, une seule par candidature ;
@@ -105,7 +106,11 @@ Node.js 20.19 ou plus récent, VS Code.
 **Ordre de lancement :**
 
 1. **Base de données** — MySQL Workbench → *File › Open SQL Script* → `database/gestion_stages.sql` → ⚡.
-   Pour une base déjà créée, exécuter également `database/migration_nombre_places.sql`.
+   Ce script contient le schéma complet et un jeu de test (projets, candidatures, conventions et
+   CV PDF fictifs). Il supprime puis recrée la base `gestion_stages` : ne l'exécutez pas sur une
+   base dont vous voulez conserver les données.
+   Pour une base existante, exécuter uniquement le bloc **Référentiel des tâches et de leurs
+   sous-tâches** à la fin de ce même fichier, sans lancer les commandes précédentes qui recréent la base.
    La dernière requête doit afficher `01-6-2026`.
 2. **Backend** — Eclipse → *File › Import › Existing Maven Projects* → dossier `backend`.
    Renseigner `spring.datasource.password` dans `application.properties` si besoin,

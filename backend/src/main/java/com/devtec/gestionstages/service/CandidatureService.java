@@ -1,5 +1,6 @@
 package com.devtec.gestionstages.service;
 
+import com.devtec.gestionstages.config.CalendrierCandidatures;
 import com.devtec.gestionstages.dto.CandidatureRequest;
 import com.devtec.gestionstages.dto.CandidatureResponse;
 import com.devtec.gestionstages.entity.Candidature;
@@ -25,8 +26,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Soumission des candidatures et tri automatique (énoncé : tri selon le niveau d'études
@@ -49,7 +48,6 @@ public class CandidatureService {
     private final ProjetStageRepository projetRepository;
     private final NiveauEtudesRepository niveauRepository;
     private final CompetenceRepository competenceRepository;
-    private final CandidatureEmailService candidatureEmailService;
 
     // ------------------------------------------------------------------ Candidat
 
@@ -61,10 +59,10 @@ public class CandidatureService {
         if (!projet.isValide() || projet.getDateDebut() == null || projet.getDateFin() == null) {
             throw new BusinessException("Ce projet n'est pas encore validé par le service RH");
         }
-        LocalDate aujourdHui = LocalDate.now();
+        LocalDate aujourdHui = LocalDate.now(CalendrierCandidatures.ZONE);
 
-        boolean stageTermine = aujourdHui.isAfter(projet.getDateFin());
-        if (!stageTermine && !aujourdHui.isBefore(projet.getDateDebut())) {
+        // Clôture automatique (tâche planifiée) ; la date est revérifiée au cas où la tâche n'aurait pas encore tourné
+        if (projet.isCandidaturesCloses() || !aujourdHui.isBefore(projet.getDateDebut())) {
             throw new BusinessException("Les candidatures pour ce projet sont closes");
         }
 
@@ -96,11 +94,10 @@ public class CandidatureService {
         boolean placesDisponibles = candidatureRepository
                 .countByProjetIdAndStatut(projet.getId(), StatutCandidature.ACCEPTEE) < projet.getNombrePlaces();
         boolean profilCorrespond = correspondAuxBesoinsDuProjet(c);
-        c.setStatut(!stageTermine && placesDisponibles && profilCorrespond
+        c.setStatut(placesDisponibles && profilCorrespond
                 ? StatutCandidature.ACCEPTEE
                 : StatutCandidature.REFUSEE);
         c = candidatureRepository.save(c);
-        notifierStatutApresCommit(c);
         return CandidatureResponse.from(c);
     }
 
@@ -219,19 +216,6 @@ public class CandidatureService {
     }
 
     // ------------------------------------------------------------------ Utilitaires
-
-    private void notifierStatutApresCommit(Candidature candidature) {
-        if (TransactionSynchronizationManager.isActualTransactionActive()) {
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCommit() {
-                    candidatureEmailService.envoyerNotificationStatut(candidature);
-                }
-            });
-            return;
-        }
-        candidatureEmailService.envoyerNotificationStatut(candidature);
-    }
 
     private byte[] lireCv(MultipartFile cv) {
         if (cv == null || cv.isEmpty()) {

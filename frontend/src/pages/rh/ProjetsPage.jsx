@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { getTousProjets, validerProjet, annulerProjet } from "../../api/projetApi";
 import { getErrorMessage, getFieldErrors } from "../../api/axiosClient";
 import ErrorMessage from "../../components/ErrorMessage";
 import ConfirmButton from "../../components/ConfirmButton";
 import PageHeader from "../../components/PageHeader";
+import ProjetDetailModal from "../../components/ProjetDetailModal";
 import Icone from "../../components/Icone";
-import { formatDate, libelleNiveau } from "../../utils/format";
+import { formatDate, libelleNiveau, libellePlaces } from "../../utils/format";
 
 /** Validation des projets proposés par les mentors (Service RH). */
 export default function ProjetsPage() {
@@ -16,6 +16,7 @@ export default function ProjetsPage() {
   const [erreur, setErreur] = useState("");
   const [message, setMessage] = useState("");
 
+  const [projetConsulte, setProjetConsulte] = useState(null);
   const [selection, setSelection] = useState(null);
   const [dateDebut, setDateDebut] = useState("");
   const [dateFin, setDateFin] = useState("");
@@ -143,7 +144,7 @@ export default function ProjetsPage() {
                   <td>{p.mentorNom}</td>
                   <td>{p.niveaux.map(libelleNiveau).join(", ")}</td>
                   <td className="num">
-                    {p.placesRestantes} / {p.nombrePlaces}
+                    {libellePlaces(p)}
                   </td>
                   <td className="num">
                     {p.dateDebut && p.dateFin ? (
@@ -159,14 +160,15 @@ export default function ProjetsPage() {
                   </td>
                   <td>
                     <div className="actions">
-                      <Link
-                        to={`/projets/${p.id}`}
+                      <button
+                        type="button"
                         className="btn btn--icone"
+                        onClick={() => setProjetConsulte(p)}
                         title="Voir la fiche projet"
                         aria-label="Voir la fiche projet"
                       >
                         <Icone nom="voir" />
-                      </Link>
+                      </button>
                       <button
                         type="button"
                         className={`btn btn--petit${p.valide ? "" : " btn--plein"}`}
@@ -253,6 +255,8 @@ export default function ProjetsPage() {
           </section>
         </div>
       )}
+
+      <ProjetDetailModal projet={projetConsulte} onClose={() => setProjetConsulte(null)} />
     </>
   );
 }

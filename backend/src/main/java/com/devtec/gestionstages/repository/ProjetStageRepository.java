@@ -2,6 +2,7 @@ package com.devtec.gestionstages.repository;
 
 import com.devtec.gestionstages.entity.ProjetStage;
 import jakarta.persistence.LockModeType;
+import java.time.LocalDate;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -16,6 +17,9 @@ public interface ProjetStageRepository extends JpaRepository<ProjetStage, Long> 
 
     /** Projets validés par le service RH (visibles sur le catalogue public). */
     List<ProjetStage> findByValideTrue();
+
+    /** Projets validés dont les candidatures sont encore ouvertes et dont la date de clôture est atteinte. */
+    List<ProjetStage> findByValideTrueAndCandidaturesClosesFalseAndDateDebutLessThanEqual(LocalDate date);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from ProjetStage p where p.id = :id")

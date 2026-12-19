@@ -134,9 +134,6 @@ export default function ProfilPage() {
         <div className="profil__identite">
           <div className="profil__entete-ligne">
             <h2 className="profil__nom">{nomAffiche}</h2>
-            {user.role !== "ADMIN" && (
-              <span className="profil__badge">{libelleRole(user.role)}</span>
-            )}
           </div>
           {user.role === "MENTOR" && form.specialite && (
             <p className="profil__meta">{form.specialite}</p>

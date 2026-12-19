@@ -3,6 +3,7 @@ package com.devtec.gestionstages.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -57,43 +58,62 @@ class CandidatureServiceDecisionAutomatiqueTest {
     private CandidatureService candidatureService;
 
     @Test
-    void premiereCandidatureEstAccepteeEtNotifiee() throws Exception {
+    void premiereCandidatureEstAccepteeSansEmailAvantCloture() throws Exception {
         CandidatureResponse response = soumettre(2L, 2L, 1L, 1L, 0, false);
 
         assertEquals(StatutCandidature.ACCEPTEE, response.statut());
-        verifierStatutSauvegardeEtNotification(StatutCandidature.ACCEPTEE);
+        verifierStatutSauvegardeSansNotification(StatutCandidature.ACCEPTEE);
     }
 
     @Test
-    void candidatureEstRefuseeQuandLeQuotaEstAtteint() throws Exception {
+    void candidatureEstRefuseeQuandLeQuotaEstAtteintSansEmailAvantCloture() throws Exception {
         CandidatureResponse response = soumettre(2L, 2L, 1L, 1L, 1, false);
 
         assertEquals(StatutCandidature.REFUSEE, response.statut());
-        verifierStatutSauvegardeEtNotification(StatutCandidature.REFUSEE);
+        verifierStatutSauvegardeSansNotification(StatutCandidature.REFUSEE);
     }
 
     @Test
-    void candidatureEstRefuseeQuandLeNiveauNeCorrespondPas() throws Exception {
+    void candidatureEstRefuseeQuandLeNiveauNeCorrespondPasSansEmailAvantCloture() throws Exception {
         CandidatureResponse response = soumettre(1L, 2L, 1L, 1L, 0, false);
 
         assertEquals(StatutCandidature.REFUSEE, response.statut());
-        verifierStatutSauvegardeEtNotification(StatutCandidature.REFUSEE);
+        verifierStatutSauvegardeSansNotification(StatutCandidature.REFUSEE);
     }
 
     @Test
-    void candidatureEstRefuseeQuandLesCompetencesNeCorrespondentPas() throws Exception {
+    void candidatureEstRefuseeQuandLesCompetencesNeCorrespondentPasSansEmailAvantCloture() throws Exception {
         CandidatureResponse response = soumettre(2L, 2L, 1L, 2L, 0, false);
 
         assertEquals(StatutCandidature.REFUSEE, response.statut());
-        verifierStatutSauvegardeEtNotification(StatutCandidature.REFUSEE);
+        verifierStatutSauvegardeSansNotification(StatutCandidature.REFUSEE);
     }
 
     @Test
-    void candidatureApresLaDateDeFinEstRefusee() throws Exception {
-        CandidatureResponse response = soumettre(2L, 2L, 1L, 1L, 0, true);
+    void candidatureApresLaDateDeDebutEstInterdite() throws Exception {
+        ProjetStage projet = new ProjetStage();
+        projet.setId(10L);
+        projet.setTitre("Projet de test");
+        projet.setDateDebut(LocalDate.now().minusDays(1));
+        projet.setDateFin(LocalDate.now().plusMonths(1));
+        projet.setNombrePlaces(1);
+        projet.setValide(true);
 
-        assertEquals(StatutCandidature.REFUSEE, response.statut());
-        verifierStatutSauvegardeEtNotification(StatutCandidature.REFUSEE);
+        when(cv.isEmpty()).thenReturn(false);
+        when(cv.getSize()).thenReturn(5L);
+        when(cv.getOriginalFilename()).thenReturn("cv.pdf");
+        when(cv.getBytes()).thenReturn("%PDF-".getBytes());
+        when(projetRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(projet));
+
+        CandidatureRequest request = new CandidatureRequest(
+                "Candidat Test",
+                "candidat@example.com",
+                "12345678",
+                10L,
+                2L,
+                new HashSet<>(Set.of(1L)));
+
+        assertThrows(BusinessException.class, () -> candidatureService.soumettre(request, cv));
     }
 
     @Test
@@ -166,11 +186,12 @@ class CandidatureServiceDecisionAutomatiqueTest {
         return candidatureService.soumettre(request, cv);
     }
 
-    private void verifierStatutSauvegardeEtNotification(StatutCandidature statut) {
+    private void verifierStatutSauvegardeSansNotification(StatutCandidature statut) {
         ArgumentCaptor<Candidature> candidature = ArgumentCaptor.forClass(Candidature.class);
         verify(candidatureRepository).save(candidature.capture());
         assertEquals(statut, candidature.getValue().getStatut());
-        verify(candidatureEmailService).envoyerNotificationStatut(candidature.getValue());
+        verify(candidatureEmailService, never())
+                .envoyerNotificationStatut(any(Candidature.class));
     }
 
     private static NiveauEtudes niveau(Long id, String libelle) {
